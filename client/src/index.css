@@ -1,0 +1,773 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap');
+/* ============================================================
+   Final Destination — global theme
+   ============================================================ */
+
+/* --- Reset -------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* --- Tokens ------------------------------------------------- */
+:root {
+  --bg: #05070d;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface2: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.09);
+  --border2: rgba(255, 255, 255, 0.16);
+  --text: #eef2f8;
+  --muted: #8d98ad;
+  --accent: #6ea8ff;
+  --accent2: #b98bff;
+  --danger: #ff6b6b;
+
+  --radius: 16px;
+  --shell: 1180px;
+  --font-sans: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, system-ui, sans-serif;
+}
+
+/* --- Base --------------------------------------------------- */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(900px 480px at 50% -8%, rgba(110, 168, 255, 0.16), transparent 70%),
+    radial-gradient(700px 420px at 88% 8%, rgba(185, 139, 255, 0.12), transparent 70%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/* --- Scrollbars --------------------------------------------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+  background-clip: content-box;
+}
+
+/* ============================================================
+   Shell / layout
+   ============================================================ */
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 0 24px 140px;
+}
+
+.shell {
+  width: 100%;
+  max-width: var(--shell);
+  margin: 0 auto;
+}
+
+/* ============================================================
+   Hero header
+   ============================================================ */
+.hero {
+  width: 100%;
+  max-width: var(--shell);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 72px 0 40px;
+}
+
+.hero-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(40px, 8vw, 92px);
+  font-weight: 700;
+  line-height: 1.0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #cdd8ee 46%, #7d8db0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 24px rgba(93, 209, 230, 0.25);
+}
+
+.hero-subtitle {
+  margin-top: 18px;
+  max-width: 560px;
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Cards
+   ============================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(12px);
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.section-heading h2 {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Status banner
+   ============================================================ */
+.status-banner {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto 8px;
+  text-align: center;
+  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+
+.status-banner.loading {
+  color: var(--accent);
+  background: rgba(110, 168, 255, 0.08);
+  border: 1px solid rgba(110, 168, 255, 0.22);
+}
+
+.status-banner.error {
+  color: var(--danger);
+  background: rgba(255, 107, 107, 0.08);
+  border: 1px solid rgba(255, 107, 107, 0.28);
+}
+
+/* ============================================================
+   Date range picker
+   ============================================================ */
+.date-picker-section {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 8px 0 28px;
+}
+
+.date-picker-card {
+  padding: 26px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 720px;
+}
+
+.date-picker-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.date-picker-quick {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.date-picker-quick button {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+
+.date-picker-quick button:hover {
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.date-picker-quick button.active {
+  border-color: rgba(110, 168, 255, 0.6);
+  background: rgba(110, 168, 255, 0.12);
+  color: var(--accent);
+}
+
+.date-picker-inputs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.date-picker-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.date-picker-inputs input[type="date"] {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 9px 12px;
+  cursor: pointer;
+  outline: none;
+  color-scheme: dark;
+  transition: border-color 0.18s;
+}
+
+.date-picker-inputs input[type="date"]:hover {
+  border-color: var(--border2);
+}
+
+.date-picker-inputs input[type="date"]:focus {
+  border-color: var(--accent);
+}
+
+.date-picker-arrow {
+  color: var(--muted);
+  font-size: 15px;
+  padding-bottom: 10px;
+}
+
+.date-picker-apply {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 10px;
+  color: #06080f;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 24px;
+  cursor: pointer;
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.date-picker-apply:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.date-picker-error {
+  font-size: 13px;
+  color: var(--danger);
+  text-align: center;
+}
+
+.date-picker-current {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.date-picker-current strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ============================================================
+   Filter bar
+   ============================================================ */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: var(--shell);
+  margin: 0 auto 20px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.filter-bar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border2);
+  margin: 0 6px;
+}
+
+.filter-shortcut {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: color 0.18s, border-color 0.18s;
+  white-space: nowrap;
+}
+
+.filter-shortcut:hover {
+  color: var(--text);
+  border-color: var(--border2);
+}
+
+.filter-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 16px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+  white-space: nowrap;
+}
+
+.filter-btn:hover {
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  opacity: 0.45;
+  transition: opacity 0.18s, box-shadow 0.18s;
+}
+
+.filter-btn--active .filter-dot {
+  opacity: 1;
+}
+
+/* ============================================================
+   Timeline
+   ============================================================ */
+.panel-timeline {
+  width: 100%;
+  max-width: var(--shell);
+  margin: 0 auto;
+}
+
+.timeline-card {
+  padding: 18px 18px 12px;
+  overflow: hidden;
+}
+
+.timeline-scroll {
+  width: 100%;
+  max-height: 460px;
+  overflow-x: scroll;
+  overflow-y: auto;
+  outline: none;
+  cursor: grab;
+  overscroll-behavior-x: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.timeline-scroll.is-dragging {
+  cursor: grabbing;
+}
+
+/* Always show the horizontal bar so the timeline reads as scrollable */
+.timeline-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  background-clip: content-box;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
+  background-clip: content-box;
+}
+
+.timeline-hint {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.timeline-empty {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+/* ============================================================
+   Event detail panel
+   ============================================================ */
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 4, 10, 0.66);
+  backdrop-filter: blur(2px);
+  z-index: 999;
+}
+
+.detail-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 400px;
+  max-width: 100vw;
+  height: 100vh;
+  background: #090d16;
+  border-left: 1px solid var(--border);
+  z-index: 1000;
+  overflow-y: auto;
+  padding: 28px 26px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+}
+
+.detail-panel.open {
+  transform: translateX(0);
+}
+
+.detail-close {
+  align-self: flex-end;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.18s, border-color 0.18s;
+}
+
+.detail-close:hover {
+  color: var(--text);
+  border-color: var(--border2);
+}
+
+.detail-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 20px 0 16px;
+}
+
+.detail-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+
+.detail-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.detail-severity {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-bottom: 18px;
+}
+
+.detail-description {
+  font-size: 14px;
+  color: #c3ccdd;
+  line-height: 1.75;
+  margin-bottom: 20px;
+}
+
+.detail-coords {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.detail-source {
+  align-self: flex-start;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.18s;
+}
+
+.detail-source:hover {
+  border-color: var(--accent);
+}
+
+/* ============================================================
+   Floating assistant
+   ============================================================ */
+.chat-float {
+  position: fixed;
+  bottom: 0;
+  right: 28px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  background: rgba(9, 13, 22, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.6);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  max-height: 540px;
+  transition: max-height 0.25s ease;
+}
+
+.chat-float--collapsed {
+  max-height: 50px;
+}
+
+.chat-float-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+  width: 100%;
+  text-align: left;
+  transition: background 0.18s;
+}
+
+.chat-float-header:hover {
+  background: var(--surface2);
+}
+
+.chat-float-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-float-status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.chat-float-toggle {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.chat-float-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 140px;
+}
+
+.chat-float-placeholder {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin: auto 0;
+}
+
+.chat-bubble {
+  max-width: 86%;
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-bubble--user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, rgba(110, 168, 255, 0.9), rgba(185, 139, 255, 0.9));
+  color: #06080f;
+  font-weight: 500;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-bubble--assistant {
+  align-self: flex-start;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: #cdd6e5;
+  border-bottom-left-radius: 4px;
+}
+
+.chat-bubble--loading {
+  color: var(--muted);
+}
+
+.chat-float-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.chat-float-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.18s;
+}
+
+.chat-float-input::placeholder {
+  color: var(--muted);
+}
+
+.chat-float-input:focus {
+  border-color: var(--accent);
+}
+
+.chat-float-send {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #06080f;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.18s;
+}
+
+.chat-float-send:hover {
+  opacity: 0.9;
+}
+
+.chat-float-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- Responsive --------------------------------------------- */
+@media (max-width: 640px) {
+  .app {
+    padding: 0 16px 140px;
+  }
+
+  .hero {
+    padding: 48px 0 32px;
+  }
+
+  .chat-float {
+    right: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+  }
+}
