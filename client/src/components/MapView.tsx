@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { SpaceEvent, EventCategory } from '@shared/types';
+import type { SpaceEvent } from '@shared/types';
 import { useSpaceStore } from '../store/useSpaceStore';
 import { CATEGORY_META } from '../constants/categories';
 import DayLog from './DayLog';
@@ -10,21 +10,57 @@ const SUN_R = 14;
 const SHIP_SCALE = 2.5;
 
 // Narrative cutoff: aurora is an Earth-magnetosphere/atmosphere phenomenon.
-// Once the journey is this many days in, "is aurora visible" stops being a
-// sensible question, so DayLog stops mentioning it past this point (the
-// real DONKI data itself isn't filtered — this only affects the narrative).
 export const AURORA_RELEVANT_DAYS = 20;
+
+export type Destination = 'Mars' | 'Jupiter' | 'Moon';
+
+// Journey duration estimates (in days)
+export const DESTINATION_INFO: Record<Destination, {
+  label: string;
+  journeyDays: number;
+  distanceKm: string;
+  description: string;
+  highlights: string[];
+  color: string;
+}> = {
+  Moon: {
+    label: 'The Moon',
+    journeyDays: 3,
+    distanceKm: '~384,400 km',
+    description: 'Earth\'s natural satellite — the only extraterrestrial body ever visited by humans. A short 3-day journey from Earth.',
+    highlights: ['Low gravity (1/6 of Earth)', 'Extreme temperature swings', 'Stunning earthrise views', 'Historic Apollo landing sites'],
+    color: '#c7cbd1',
+  },
+  Mars: {
+    label: 'Mars',
+    journeyDays: 210,
+    distanceKm: '~225 million km (avg)',
+    description: 'The Red Planet — humanity\'s next frontier. A 7-month journey through deep space awaits. Currently the most realistic near-future destination.',
+    highlights: ['Olympus Mons, tallest volcano', 'Valles Marineris canyon system', '38% of Earth\'s gravity', 'Two tiny moons: Phobos & Deimos'],
+    color: '#e08a5c',
+  },
+  Jupiter: {
+    label: 'Jupiter',
+    journeyDays: 600,
+    distanceKm: '~628 million km (avg)',
+    description: 'The Solar System\'s giant. A ~20-month odyssey to the king of planets — likely targeting its moons Europa or Ganymede.',
+    highlights: ['Great Red Spot storm', 'Europa\'s subsurface ocean', '95 known moons', 'Radiation belts 20,000× Earth'],
+    color: '#e8d8b0',
+  },
+};
 
 const ORBITS: Record<string, { px: number; auPeriodDays: number }> = {
   Mercury: { px: 35, auPeriodDays: 88 },
   Venus: { px: 60, auPeriodDays: 225 },
   Earth: { px: 90, auPeriodDays: 365 },
   Mars: { px: 120, auPeriodDays: 687 },
-  Jupiter: { px: 150, auPeriodDays: 4333 },
-  Saturn: { px: 170, auPeriodDays: 10759 },
-  Uranus: { px: 185, auPeriodDays: 30687 },
-  Neptune: { px: 195, auPeriodDays: 60190 },
+  Jupiter: { px: 155, auPeriodDays: 4333 },
+  Saturn: { px: 175, auPeriodDays: 10759 },
+  Uranus: { px: 188, auPeriodDays: 30687 },
+  Neptune: { px: 198, auPeriodDays: 60190 },
 };
+
+const MOON_ORBIT_PX = 93; // just slightly outside Earth orbit ring for Moon
 
 const PLANET_LOOK: Record<string, { base: string; lit: string; radius: number; ring?: boolean }> = {
   Mercury: { base: '#8b8f96', lit: '#c7cbd1', radius: 7 },
@@ -37,7 +73,11 @@ const PLANET_LOOK: Record<string, { base: string; lit: string; radius: number; r
   Neptune: { base: '#3a52a3', lit: '#7d94d6', radius: 9.5 },
 };
 
-const PLOTTABLE_CATEGORIES: EventCategory[] = ['planet', 'asteroid'];
+const DESTINATION_ORBIT: Record<Destination, number> = {
+  Moon: MOON_ORBIT_PX,
+  Mars: ORBITS.Mars.px,
+  Jupiter: ORBITS.Jupiter.px,
+};
 
 function daysBetween(a: string, b: string): number {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
@@ -61,30 +101,27 @@ function angleFromEvent(event: SpaceEvent): number | null {
   return (event.coordinates.ra * Math.PI) / 180;
 }
 
-export default function MapView() {
+interface MapViewProps {
+  destination: Destination;
+}
+
+export default function MapView({ destination }: MapViewProps) {
   const { filteredEvents, dateRange, setSelectedEvent } = useSpaceStore();
 
   const totalDays = Math.max(1, daysBetween(dateRange.start, dateRange.end));
-  const [day, setDay] = useState(1); // 1-indexed journey day
+  const [day, setDay] = useState(1);
   const selectedDate = useMemo(() => addDays(dateRange.start, day - 1), [dateRange.start, day]);
 
-  // Events that fall on exactly this calendar day (asteroids, flares, CMEs,
-  // aurora are all single-day-resolution already, so exact match is correct).
   const eventsToday = useMemo(
     () => filteredEvents.filter((e) => e.startDate === selectedDate),
     [filteredEvents, selectedDate],
   );
 
-  // FIX: planet positions are only computed WEEKLY by horizons.ts
-  // (STEP_SIZE='7d'), so most individual days have no exact-match planet
-  // event. Rather than showing an empty map on 6 out of 7 days, carry
-  // forward the most recent real weekly position for each planet — this
-  // is labeled in the UI as "last computed position," not invented daily
-  // data.
   const planetEvents = useMemo(
     () => filteredEvents.filter((e) => e.category === 'planet' && e.startDate <= selectedDate),
     [filteredEvents, selectedDate],
   );
+
   const latestPlanetPositions = useMemo(() => {
     const latest = new Map<string, SpaceEvent>();
     for (const event of planetEvents) {
@@ -100,8 +137,11 @@ export default function MapView() {
 
   const asteroidsToday = eventsToday.filter((e) => e.category === 'asteroid');
 
+  const destOrbitPx = DESTINATION_ORBIT[destination];
   const progress = Math.min(day / totalDays, 1);
-  const shipRadius = ORBITS.Earth.px + (ORBITS.Mars.px - ORBITS.Earth.px) * progress;
+
+  // Ship travels from Earth orbit to destination orbit
+  const shipRadius = ORBITS.Earth.px + (destOrbitPx - ORBITS.Earth.px) * progress;
   const shipAngleDeg = progress * 70;
   const shipPos = {
     x: CX + shipRadius * Math.cos((shipAngleDeg * Math.PI) / 180),
@@ -110,10 +150,10 @@ export default function MapView() {
   const shipRotation = shipAngleDeg + 90;
 
   const trailPoints: { x: number; y: number }[] = [];
-  const trailStep = Math.max(1, Math.floor(totalDays / 60)); // cap trail point count for very long journeys
+  const trailStep = Math.max(1, Math.floor(totalDays / 60));
   for (let d = 1; d <= day; d += trailStep) {
     const p = Math.min(d / totalDays, 1);
-    const r = ORBITS.Earth.px + (ORBITS.Mars.px - ORBITS.Earth.px) * p;
+    const r = ORBITS.Earth.px + (destOrbitPx - ORBITS.Earth.px) * p;
     const a = p * 70;
     trailPoints.push({
       x: CX + r * Math.cos((a * Math.PI) / 180),
@@ -121,6 +161,8 @@ export default function MapView() {
     });
   }
   const trailPath = trailPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+  const destInfo = DESTINATION_INFO[destination];
 
   return (
     <div style={styles.wrapper}>
@@ -140,10 +182,27 @@ export default function MapView() {
         />
       </div>
 
-      <DayLog journeyDay={day} />
+      <DayLog journeyDay={day} destination={destination} />
+
+      {/* Journey info card */}
+      <div style={styles.infoCard}>
+        <div style={styles.infoHeader}>
+          <span style={{ ...styles.infoDestBadge, borderColor: destInfo.color, color: destInfo.color }}>
+            {destInfo.label}
+          </span>
+          <span style={styles.infoStat}>Est. journey: <strong style={{ color: destInfo.color }}>{destInfo.journeyDays} days</strong></span>
+          <span style={styles.infoStat}>Distance: <strong style={{ color: '#e6edf3' }}>{destInfo.distanceKm}</strong></span>
+        </div>
+        <p style={styles.infoDesc}>{destInfo.description}</p>
+        <div style={styles.highlightRow}>
+          {destInfo.highlights.map((h) => (
+            <span key={h} style={styles.highlightChip}>{h}</span>
+          ))}
+        </div>
+      </div>
 
       <div style={styles.body}>
-        <svg viewBox="0 0 440 440" style={styles.svg} role="img" aria-label={`Solar system map for day ${day}`}>
+        <svg viewBox="0 0 440 440" style={styles.svg} role="img" aria-label={`Solar system map for day ${day} heading to ${destination}`}>
           <defs>
             {Object.entries(PLANET_LOOK).map(([name, look]) => (
               <radialGradient key={name} id={`grad-${name}`} cx="35%" cy="35%" r="70%">
@@ -151,6 +210,10 @@ export default function MapView() {
                 <stop offset="100%" stopColor={look.base} />
               </radialGradient>
             ))}
+            <radialGradient id="grad-Moon" cx="35%" cy="35%" r="70%">
+              <stop offset="0%" stopColor="#e8eaed" />
+              <stop offset="100%" stopColor="#9aa0a6" />
+            </radialGradient>
           </defs>
 
           {Object.values(ORBITS).map((o) => (
@@ -158,8 +221,7 @@ export default function MapView() {
           ))}
           <circle cx={CX} cy={CY} r={SUN_R} fill="#f5a623" />
 
-          {/* Earth — drawn statically; Horizons queries are geocentric, so
-              Earth's own position relative to itself isn't meaningful data. */}
+          {/* Earth */}
           <circle
             cx={CX + ORBITS.Earth.px}
             cy={CY}
@@ -170,6 +232,32 @@ export default function MapView() {
           >
             <title>Earth</title>
           </circle>
+
+          {/* Moon — shown when destination is Moon */}
+          {destination === 'Moon' && (
+            <circle
+              cx={CX + MOON_ORBIT_PX}
+              cy={CY}
+              r={5}
+              fill="url(#grad-Moon)"
+              stroke="#0d1117"
+              strokeWidth={1}
+            >
+              <title>Moon (destination)</title>
+            </circle>
+          )}
+
+          {/* Destination highlight ring */}
+          <circle
+            cx={CX}
+            cy={CY}
+            r={destOrbitPx}
+            fill="none"
+            stroke={destInfo.color}
+            strokeWidth={destination === 'Moon' ? 1.5 : 2}
+            strokeDasharray="6,4"
+            opacity={0.5}
+          />
 
           {Array.from(latestPlanetPositions.entries()).map(([name, event]) => {
             const angle = angleFromEvent(event);
@@ -202,9 +290,6 @@ export default function MapView() {
 
           {asteroidsToday.map((event) => {
             const meta = CATEGORY_META[event.category];
-            // No real position data for asteroids (NeoWs gives distance/
-            // velocity, not RA/Dec) — placed at a stable, deterministic
-            // angle near Earth's orbit rather than a fabricated precise spot.
             let hash = 0;
             for (let i = 0; i < event.id.length; i++) hash = (hash * 31 + event.id.charCodeAt(i)) >>> 0;
             const angle = (hash % 360) * (Math.PI / 180);
@@ -246,7 +331,7 @@ export default function MapView() {
         </svg>
 
         <aside style={styles.sidebar}>
-          <p style={styles.sidebarHeader}>Today</p>
+          <p style={styles.sidebarHeader}>Events Today</p>
           {eventsToday.length === 0 ? (
             <p style={styles.emptyText}>No events on this exact day.</p>
           ) : (
@@ -276,6 +361,37 @@ const styles: Record<string, React.CSSProperties> = {
   sliderLabel: { fontSize: 14, color: '#e6edf3', minWidth: 220, flexShrink: 0 },
   dateHint: { color: '#8b949e', fontSize: 12 },
   slider: { flex: 1 },
+  infoCard: {
+    background: 'rgba(13, 27, 42, 0.85)',
+    border: '1px solid rgba(110, 168, 255, 0.18)',
+    borderRadius: 12,
+    padding: '16px 20px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 10,
+    backdropFilter: 'blur(6px)',
+  },
+  infoHeader: { display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
+  infoDestBadge: {
+    fontSize: 13,
+    fontWeight: 700,
+    padding: '4px 14px',
+    borderRadius: 999,
+    border: '1px solid',
+    letterSpacing: '0.06em',
+    textTransform: 'uppercase',
+  },
+  infoStat: { fontSize: 13, color: '#8b949e' },
+  infoDesc: { fontSize: 13, color: '#a9b8ae', lineHeight: 1.6, margin: 0 },
+  highlightRow: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+  highlightChip: {
+    fontSize: 11.5,
+    color: '#8b949e',
+    background: 'rgba(255,255,255,0.05)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: 6,
+    padding: '3px 10px',
+  },
   body: { display: 'flex', gap: 16, flexWrap: 'wrap' },
   svg: { width: '100%', maxWidth: 480, aspectRatio: '1 / 1', flex: '2 1 380px', background: '#0d1117', borderRadius: 12 },
   sidebar: {

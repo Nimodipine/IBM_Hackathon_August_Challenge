@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSpaceStore } from './store/useSpaceStore';
-import MapView from './components/MapView';
+import MapView, { type Destination, DESTINATION_INFO } from './components/MapView';
 import FilterPanel from './components/FilterPanel';
 import EventDetailCard from './components/EventDetailCard';
 import PlanningChat from './components/PlanningChat';
-import RealMissionLog from './components/RealMissionLog';
+import SpaceWeatherWarning from './components/SpaceWeatherWarning';
+import TravelRecommendation from './components/TravelRecommendation';
 import { fetchDigest } from './api/digestClient';
 import SpaceBackground from './components/SpaceBackground';
 
@@ -23,6 +24,10 @@ function isValidRange(start: string, end: string): boolean {
   return diff > 0 && diff <= 184 * 24 * 60 * 60 * 1000;
 }
 
+type ActiveTab = 'journey' | 'weather' | 'recommendation';
+
+const DESTINATIONS: Destination[] = ['Moon', 'Mars', 'Jupiter'];
+
 function App() {
   const { loading, error, events, dateRange, digest, loadEvents, setDateRange, setDigest } =
     useSpaceStore();
@@ -30,7 +35,8 @@ function App() {
   const [customStart, setCustomStart] = useState(dateRange.start);
   const [customEnd, setCustomEnd] = useState(dateRange.end);
   const [rangeError, setRangeError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'journey' | 'real-mission'>('journey');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('journey');
+  const [destination, setDestination] = useState<Destination>('Mars');
 
   useEffect(() => {
     loadEvents();
@@ -83,41 +89,36 @@ function App() {
       </header>
 
       {/* ── Tabs ─────────────────────────────────────────────── */}
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '16px 0' }}>
-        <button
-          onClick={() => setActiveTab('journey')}
-          style={{
-            padding: '8px 20px',
-            borderRadius: 8,
-            border: '1px solid #1e3a5f',
-            background: activeTab === 'journey' ? '#1d4ed8' : '#0d1b2a',
-            color: '#e6edf3',
-            cursor: 'pointer',
-          }}
-        >
-          Your Journey
-        </button>
-        <button
-          onClick={() => setActiveTab('real-mission')}
-          style={{
-            padding: '8px 20px',
-            borderRadius: 8,
-            border: '1px solid #1e3a5f',
-            background: activeTab === 'real-mission' ? '#1d4ed8' : '#0d1b2a',
-            color: '#e6edf3',
-            cursor: 'pointer',
-          }}
-        >
-          Real Mission
-        </button>
+      <div style={tabBarStyle}>
+        {(
+          [
+            { id: 'journey', label: 'Your Journey' },
+            { id: 'weather', label: 'Space Weather' },
+            { id: 'recommendation', label: 'Travel Advisor' },
+          ] as { id: ActiveTab; label: string }[]
+        ).map(({ id, label }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            style={{
+              ...tabBtnStyle,
+              background: activeTab === id ? '#1d4ed8' : '#0d1b2a',
+              borderColor: activeTab === id ? '#3b82f6' : '#1e3a5f',
+              color: activeTab === id ? '#e6edf3' : '#8b949e',
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {loading && <div className="status-banner loading">Loading space events…</div>}
       {error && <div className="status-banner error">{error}</div>}
 
+      {/* ── Tab 1: Your Journey ─────────────────────────────── */}
       {activeTab === 'journey' && (
         <>
-          {/* ── Date Range Picker (centered) ────────────────────── */}
+          {/* Date Range Picker */}
           <section className="date-picker-section">
             <div className="date-picker-card card">
               <p className="date-picker-label">Select a time window (up to 6 months)</p>
@@ -168,31 +169,132 @@ function App() {
             </div>
           </section>
 
-          {/* ── Filter Bar (between date picker and map) ────────── */}
+          {/* Destination Selector */}
+          <section style={destSectionStyle}>
+            <p style={destLabelStyle}>Choose Your Destination</p>
+            <div style={destRowStyle}>
+              {DESTINATIONS.map((d) => {
+                const info = DESTINATION_INFO[d];
+                const isActive = destination === d;
+                return (
+                  <button
+                    key={d}
+                    onClick={() => setDestination(d)}
+                    style={{
+                      ...destBtnStyle,
+                      borderColor: isActive ? info.color : 'rgba(255,255,255,0.1)',
+                      background: isActive ? `${info.color}14` : 'rgba(255,255,255,0.03)',
+                      color: isActive ? info.color : '#8b949e',
+                    }}
+                  >
+                    <span style={{ fontSize: 20 }}>
+                      {d === 'Moon' ? '🌙' : d === 'Mars' ? '🔴' : '🪐'}
+                    </span>
+                    <span style={{ fontWeight: 700, fontSize: 14 }}>{info.label}</span>
+                    <span style={{ fontSize: 12, opacity: 0.7 }}>{info.journeyDays} days</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Filter Bar */}
           <FilterPanel />
 
-          {/* ── Solar system map (replaces the timeline) ────────── */}
+          {/* Solar system map */}
           <section className="panel-timeline">
             <div className="section-heading">
-              <h2>Your journey</h2>
+              <h2>Your Journey to {DESTINATION_INFO[destination].label}</h2>
             </div>
-            <MapView />
+            <MapView destination={destination} />
           </section>
         </>
       )}
 
-      {activeTab === 'real-mission' && (
-        <section style={{ padding: '20px 0' }}>
-          <RealMissionLog />
+      {/* ── Tab 2: Space Weather ─────────────────────────────── */}
+      {activeTab === 'weather' && (
+        <section style={tabContentStyle}>
+          <SpaceWeatherWarning />
         </section>
       )}
 
-      {/* ── Floating AI Chatbot (right side) ────────────────── */}
+      {/* ── Tab 3: Travel Advisor ────────────────────────────── */}
+      {activeTab === 'recommendation' && (
+        <section style={tabContentStyle}>
+          <TravelRecommendation />
+        </section>
+      )}
+
+      {/* ── Floating AI Chatbot ──────────────────────────────── */}
       <PlanningChat />
 
       <EventDetailCard />
     </div>
   );
 }
+
+// ─── Inline styles for new elements ──────────────────────────────────────────
+
+const tabBarStyle: React.CSSProperties = {
+  display: 'flex',
+  gap: 8,
+  justifyContent: 'center',
+  margin: '16px 0',
+  flexWrap: 'wrap',
+};
+
+const tabBtnStyle: React.CSSProperties = {
+  padding: '9px 24px',
+  borderRadius: 8,
+  border: '1px solid',
+  cursor: 'pointer',
+  fontSize: 13,
+  fontWeight: 600,
+  letterSpacing: '0.04em',
+  transition: 'background 0.18s, border-color 0.18s, color 0.18s',
+};
+
+const destSectionStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 14,
+  padding: '8px 0 20px',
+  width: '100%',
+};
+
+const destLabelStyle: React.CSSProperties = {
+  fontSize: 11,
+  fontWeight: 600,
+  letterSpacing: '0.18em',
+  textTransform: 'uppercase',
+  color: '#8d98ad',
+};
+
+const destRowStyle: React.CSSProperties = {
+  display: 'flex',
+  gap: 12,
+  justifyContent: 'center',
+  flexWrap: 'wrap',
+};
+
+const destBtnStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: 6,
+  padding: '14px 28px',
+  borderRadius: 12,
+  border: '1px solid',
+  cursor: 'pointer',
+  transition: 'border-color 0.18s, background 0.18s, color 0.18s',
+  minWidth: 130,
+};
+
+const tabContentStyle: React.CSSProperties = {
+  padding: '8px 0 20px',
+  width: '100%',
+  maxWidth: 1180,
+};
 
 export default App;

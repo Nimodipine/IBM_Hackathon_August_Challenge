@@ -1,5 +1,11 @@
 import { Router, Request, Response } from 'express';
-import { generateInsights, sendChatMessage, ChatTurn } from '../services/watsonxService';
+import {
+    generateInsights,
+    sendChatMessage,
+    generateSpaceWeatherAdvisory,
+    generateTravelRecommendation,
+    ChatTurn,
+} from '../services/watsonxService';
 import { fetchDonkiEvents } from '../adapters/donki';
 
 const router = Router();
@@ -93,6 +99,42 @@ router.post('/chat', async (req: Request, res: Response) => {
         console.error('[watsonx] sendChatMessage failed:', err);
         const message = err instanceof Error ? err.message : 'Unknown error';
         res.status(502).json({ error: `Failed to get chat response: ${message}` });
+    }
+});
+
+/** POST /api/space-weather-advisory  { advisory, dateRange } → { advisory: string } */
+router.post('/space-weather-advisory', async (req: Request, res: Response) => {
+    const { advisory, dateRange } = req.body ?? {};
+    if (!advisory || !dateRange) {
+        res.status(400).json({ error: 'Expected { advisory, dateRange }' });
+        return;
+    }
+
+    try {
+        const result = await generateSpaceWeatherAdvisory({ ...advisory, dateRange });
+        res.json({ advisory: result });
+    } catch (err) {
+        console.error('[watsonx] generateSpaceWeatherAdvisory failed:', err);
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(502).json({ error: `Failed to generate space weather advisory: ${message}` });
+    }
+});
+
+/** POST /api/travel-recommendation  { digest, weatherSummary, assessments, dateRange } → { recommendation: string } */
+router.post('/travel-recommendation', async (req: Request, res: Response) => {
+    const { digest, weatherSummary, assessments, dateRange } = req.body ?? {};
+    if (!digest || !weatherSummary || !assessments || !dateRange) {
+        res.status(400).json({ error: 'Expected { digest, weatherSummary, assessments, dateRange }' });
+        return;
+    }
+
+    try {
+        const result = await generateTravelRecommendation({ digest, weatherSummary, assessments, dateRange });
+        res.json({ recommendation: result });
+    } catch (err) {
+        console.error('[watsonx] generateTravelRecommendation failed:', err);
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        res.status(502).json({ error: `Failed to generate travel recommendation: ${message}` });
     }
 });
 

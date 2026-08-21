@@ -121,3 +121,88 @@ export async function sendChatMessage(digest: string, messages: ChatTurn[]): Pro
     const userPrompt = `Here is a summary of upcoming space events:\n\n${digest}\n\nConversation:\n${conversation}\n\nAnswer the user's latest question.`;
     return callWatsonxChat(SYSTEM_PROMPT, userPrompt);
 }
+
+const SPACE_WEATHER_SYSTEM_PROMPT =
+    'You are a spacecraft operations safety officer and space weather specialist. Provide clear, actionable, technically accurate protective recommendations. Be direct and specific. No meta-commentary. Output only the advisory itself.';
+
+export interface WeatherAdvisoryInput {
+    overallRisk: string;
+    summary: string;
+    eventBreakdown: {
+        solarFlares: number;
+        highFlares: number;
+        cmes: number;
+        geomagneticStorms: number;
+        highStorms: number;
+    };
+    dateRange: { start: string; end: string };
+}
+
+export async function generateSpaceWeatherAdvisory(input: WeatherAdvisoryInput): Promise<string> {
+    const userPrompt = `Space weather data for ${input.dateRange.start} to ${input.dateRange.end}:
+- Overall risk level: ${input.overallRisk.toUpperCase()}
+- Solar flares (total): ${input.eventBreakdown.solarFlares} (X-class: ${input.eventBreakdown.highFlares})
+- Coronal mass ejections: ${input.eventBreakdown.cmes}
+- Geomagnetic storms (total): ${input.eventBreakdown.geomagneticStorms} (severe: ${input.eventBreakdown.highStorms})
+- Summary: ${input.summary}
+
+Generate a detailed space weather advisory for spacecraft crews and satellite operators. Include:
+1. Current space weather situation assessment
+2. Specific radiation risks and exposure thresholds
+3. Communication system impact assessment
+4. Prioritised protective actions (numbered list)
+5. Monitoring recommendations for the coming days
+Keep it to 5–7 concise paragraphs.`;
+    return callWatsonxChat(SPACE_WEATHER_SYSTEM_PROMPT, userPrompt);
+}
+
+const TRAVEL_ADVISOR_SYSTEM_PROMPT =
+    'You are a human spaceflight mission planner and safety advisor. Give clear, evidence-based travel recommendations. Be direct and specific. No meta-commentary. Output only the recommendation itself.';
+
+export interface TravelRecommendationInput {
+    digest: string;
+    weatherSummary: {
+        riskLevel: string;
+        highFlares: number;
+        cmes: number;
+        highStorms: number;
+        asteroids: number;
+    };
+    assessments: Array<{
+        destination: string;
+        verdict: string;
+        score: number;
+        reasons: string[];
+    }>;
+    dateRange: { start: string; end: string };
+}
+
+export async function generateTravelRecommendation(input: TravelRecommendationInput): Promise<string> {
+    const assessmentText = input.assessments
+        .map((a) => `  - ${a.destination}: ${a.verdict} (safety score ${a.score}/100)\n    Reasons: ${a.reasons.slice(0, 3).join('; ')}`)
+        .join('\n');
+
+    const userPrompt = `Space travel planning analysis for ${input.dateRange.start} to ${input.dateRange.end}:
+
+Space weather conditions:
+- Overall risk: ${input.weatherSummary.riskLevel.toUpperCase()}
+- X-class solar flares: ${input.weatherSummary.highFlares}
+- Coronal mass ejections: ${input.weatherSummary.cmes}
+- Severe geomagnetic storms: ${input.weatherSummary.highStorms}
+- Near-Earth asteroids tracked: ${input.weatherSummary.asteroids}
+
+Destination safety assessments:
+${assessmentText}
+
+Space events digest excerpt:
+${input.digest.slice(0, 1200)}
+
+Provide a comprehensive travel recommendation that:
+1. States clearly whether this window is safe for space travel (overall verdict)
+2. Ranks the three destinations (Moon, Mars, Jupiter) from safest to most risky for this window
+3. Explains the key factors that most affect the decision
+4. Gives a specific recommendation for the best destination in this window
+5. Advises on timing — whether to proceed now or wait for a better window
+Be direct, honest, and practically useful. Write in 4–6 paragraphs.`;
+    return callWatsonxChat(TRAVEL_ADVISOR_SYSTEM_PROMPT, userPrompt);
+}

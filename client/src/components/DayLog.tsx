@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { Destination } from './MapView';
 
 interface DayLogProps {
     journeyDay: number;
+    destination: Destination;
 }
 
 interface DayObservation {
@@ -19,8 +21,32 @@ interface DayResponse {
     observations: Record<string, DayObservation | null>;
 }
 
+interface MissionInfo {
+    key: string;
+    name: string;
+    spacecraft: string;
+    startDate: string;
+    stopDate: string;
+    cruiseDays: number;
+    targets: string[];
+}
+
 const SERVER_URL = 'http://localhost:3001';
-const MISSION_CRUISE_DAYS = 203;
+
+// Maps each destination to the mission key the server understands
+const DEST_TO_MISSION: Record<Destination, string> = {
+    Mars:    'mars',
+    Moon:    'moon',
+    Jupiter: 'jupiter',
+};
+
+// How many cruise days each real mission had — used to clamp the slider
+// so we never ask the API for a day beyond the real mission's end.
+const MISSION_CRUISE_DAYS: Record<string, number> = {
+    mars:    203,   // Mars 2020: 2020-07-30 → 2021-02-18
+    moon:    25,    // Artemis I: 2022-11-16 → 2022-12-11
+    jupiter: 1795,  // Juno:      2011-08-05 → 2016-07-04
+};
 
 const NAKED_EYE_MAGNITUDE_LIMIT = 4;
 
@@ -30,16 +56,71 @@ function visibilityLabel(magnitude: number): string {
     return 'too faint to observe';
 }
 
-export default function DayLog({ journeyDay }: DayLogProps) {
+// Mission-specific intro copy shown below the card header
+const MISSION_DESCRIPTION: Record<string, { missionName: string; detail: string }> = {
+    mars: {
+        missionName: 'Mars 2020 (Perseverance cruise stage, NAIF ID -168)',
+        detail:
+            'This is real "as seen from the spacecraft" data. The Perseverance rover launched ' +
+            '30 Jul 2020 and landed on Mars 18 Feb 2021 (203-day cruise). Every number below ' +
+            'is computed from NASA JPL\'s Horizons system using the mission\'s own archived ' +
+            'trajectory (MARS2020_MERGED kernel) — not a simulation.',
+    },
+    moon: {
+        missionName: 'Artemis I / Orion capsule (NAIF ID -55)',
+        detail:
+            'Artemis I was NASA\'s first uncrewed integrated test of the SLS rocket and Orion ' +
+            'capsule. Launched 16 Nov 2022, it completed a Distant Retrograde Orbit of the Moon ' +
+            'before splashing down 11 Dec 2022 (25 days 10 hours). Data is computed from ' +
+            'NASA JPL\'s Horizons using the real Orion trajectory kernel.',
+    },
+    jupiter: {
+        missionName: 'Juno spacecraft (NAIF ID -61)',
+        detail:
+            'Juno launched 5 Aug 2011 and arrived at Jupiter on 4 Jul 2016 — a ~5-year, ' +
+            '1,795-day deep-space cruise. This is real "as seen from Juno" data computed from ' +
+            'NASA JPL\'s Horizons using the confirmed Juno reconstructed-navigation kernel.',
+    },
+};
+
+// Per-mission info cache so we only hit /info once per key
+const missionInfoCache = new Map<string, MissionInfo>();
+
+export default function DayLog({ journeyDay, destination }: DayLogProps) {
+    const missionKey = DEST_TO_MISSION[destination];
+    const maxDay = MISSION_CRUISE_DAYS[missionKey] ?? 203;
+
+    const [missionInfo, setMissionInfo] = useState<MissionInfo | null>(
+        missionInfoCache.get(missionKey) ?? null,
+    );
     const [data, setData] = useState<DayResponse | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    // Fetch mission metadata once per mission key
     useEffect(() => {
-        const missionDay = Math.min(Math.max(journeyDay, 1), MISSION_CRUISE_DAYS);
+        if (missionInfoCache.has(missionKey)) {
+            setMissionInfo(missionInfoCache.get(missionKey)!);
+            return;
+        }
+        fetch(`${SERVER_URL}/api/real-mission/info?mission=${missionKey}`)
+            .then((r) => r.json())
+            .then((info: MissionInfo) => {
+                missionInfoCache.set(missionKey, info);
+                setMissionInfo(info);
+            })
+            .catch(() => {
+                // Non-fatal — we fall back to the static descriptions
+            });
+    }, [missionKey]);
+
+    // Clamp day to this mission's real cruise length, then fetch
+    useEffect(() => {
+        const missionDay = Math.min(Math.max(journeyDay, 1), maxDay);
         setLoading(true);
         setError(null);
-        fetch(`${SERVER_URL}/api/real-mission/day/${missionDay}`)
+        setData(null);
+        fetch(`${SERVER_URL}/api/real-mission/day/${missionDay}?mission=${missionKey}`)
             .then((r) => {
                 if (!r.ok) throw new Error(`status ${r.status}`);
                 return r.json();
@@ -47,16 +128,20 @@ export default function DayLog({ journeyDay }: DayLogProps) {
             .then(setData)
             .catch(() => setError('Could not load real mission data for this day.'))
             .finally(() => setLoading(false));
-    }, [journeyDay]);
+    }, [journeyDay, missionKey, maxDay]);
+
+    const desc = MISSION_DESCRIPTION[missionKey];
+    const cruiseDays = missionInfo?.cruiseDays ?? maxDay;
+    const missionName = missionInfo?.name ?? desc.missionName;
 
     return (
         <div style={styles.card}>
             <p style={styles.header}>Day {journeyDay} of your trip</p>
             <p style={styles.subtitle}>
-                Here's what you'd see — based on real data from what the actual Mars 2020 spacecraft
-                saw on its own Day {data ? data.day : journeyDay}
-                {data && <> (real mission date: {data.date})</>}, computed from NASA JPL's Horizons
-                system using the mission's own archived trajectory — not a simulation.
+                Real observations as seen from <strong style={{ color: '#8fd6ac' }}>{missionName}</strong>{' '}
+                on its own Day {Math.min(journeyDay, cruiseDays)} of {cruiseDays}
+                {data && <> (real date: {data.date})</>}.{' '}
+                {desc.detail}
             </p>
 
             {loading && <p style={styles.muted}>Loading…</p>}
