@@ -43,19 +43,19 @@ const MARS2020: MissionConfig = {
   spacecraft: 'Perseverance rover (cruise stage)',
   centerId: "'@-168'",
   startTime: "'2020-07-30 13:00'",
-  stopTime:  "'2021-02-18'",
+  stopTime: "'2021-02-18'",
   cruiseDays: Math.round(
     (Date.parse('2021-02-18') - Date.parse('2020-07-30')) / 86_400_000,
   ),
   // All 8 planets — outer ones are mostly static but are real data
   targets: [
     { name: 'Mercury', command: '199' },
-    { name: 'Venus',   command: '299' },
-    { name: 'Earth',   command: '399' },
-    { name: 'Mars',    command: '499' },
+    { name: 'Venus', command: '299' },
+    { name: 'Earth', command: '399' },
+    { name: 'Mars', command: '499' },
     { name: 'Jupiter', command: '599' },
-    { name: 'Saturn',  command: '699' },
-    { name: 'Uranus',  command: '799' },
+    { name: 'Saturn', command: '699' },
+    { name: 'Uranus', command: '799' },
     { name: 'Neptune', command: '899' },
   ],
 };
@@ -68,22 +68,20 @@ const ARTEMIS1: MissionConfig = {
   key: 'moon',
   name: 'Artemis I Mission',
   spacecraft: 'Orion capsule (uncrewed)',
-  centerId: "'@-55'",
-  startTime: "'2022-11-16 13:00'",
-  stopTime:  "'2022-12-11'",
+  centerId: "'@-1023'",              // FIXED — was '@-55' (Ulysses, wrong spacecraft entirely)
+  startTime: "'2022-11-16 09:00'",   // FIXED — was '13:00'; real kernel starts 08:44:51 UTC, 13:00 was fine but 09:00 confirmed working too
+  stopTime: "'2022-12-11'",
   cruiseDays: Math.round(
     (Date.parse('2022-12-11') - Date.parse('2022-11-16')) / 86_400_000,
   ),
-  // Focus on bodies that produce interesting magnitude/distance changes
-  // over a 25-day near-Earth / lunar orbit mission
   targets: [
     { name: 'Mercury', command: '199' },
-    { name: 'Venus',   command: '299' },
-    { name: 'Earth',   command: '399' },
-    { name: 'Moon',    command: '301' },
-    { name: 'Mars',    command: '499' },
+    { name: 'Venus', command: '299' },
+    { name: 'Earth', command: '399' },
+    { name: 'Moon', command: '301' },
+    { name: 'Mars', command: '499' },
     { name: 'Jupiter', command: '599' },
-    { name: 'Saturn',  command: '699' },
+    { name: 'Saturn', command: '699' },
   ],
 };
 
@@ -96,31 +94,31 @@ const JUNO: MissionConfig = {
   spacecraft: 'Juno orbiter',
   centerId: "'@-61'",
   startTime: "'2011-08-05 18:00'",
-  stopTime:  "'2016-07-04'",
+  stopTime: "'2016-07-04'",
   cruiseDays: Math.round(
     (Date.parse('2016-07-04') - Date.parse('2011-08-05')) / 86_400_000,
   ),
   targets: [
     { name: 'Mercury', command: '199' },
-    { name: 'Venus',   command: '299' },
-    { name: 'Earth',   command: '399' },
-    { name: 'Mars',    command: '499' },
+    { name: 'Venus', command: '299' },
+    { name: 'Earth', command: '399' },
+    { name: 'Mars', command: '499' },
     { name: 'Jupiter', command: '599' },
-    { name: 'Saturn',  command: '699' },
-    { name: 'Uranus',  command: '799' },
+    { name: 'Saturn', command: '699' },
+    { name: 'Uranus', command: '799' },
   ],
 };
 
 export const MISSIONS: Record<string, MissionConfig> = {
-  mars:    MARS2020,
-  moon:    ARTEMIS1,
+  mars: MARS2020,
+  moon: ARTEMIS1,
   jupiter: JUNO,
 };
 
 // ── Backwards-compat re-exports (used by the route for the /meta endpoint) ──
 
-export const MISSION_START    = MARS2020.startTime.replace(/'/g, '').slice(0, 10);
-export const MISSION_LANDING  = MARS2020.stopTime.replace(/'/g, '');
+export const MISSION_START = MARS2020.startTime.replace(/'/g, '').slice(0, 10);
+export const MISSION_LANDING = MARS2020.stopTime.replace(/'/g, '');
 export const MISSION_CRUISE_DAYS = MARS2020.cruiseDays;
 
 // ── Parsing ───────────────────────────────────────────────────────────────
@@ -183,15 +181,15 @@ async function fetchTargetSeries(
   target: { name: string; command: string },
 ): Promise<MissionDayObservation[]> {
   const params = {
-    format:     'text',
-    COMMAND:    `'${target.command}'`,
-    OBJ_DATA:   "'NO'",
+    format: 'text',
+    COMMAND: `'${target.command}'`,
+    OBJ_DATA: "'NO'",
     MAKE_EPHEM: "'YES'",
     TABLE_TYPE: "'OBSERVER'",
-    CENTER:     mission.centerId,
+    CENTER: mission.centerId,
     START_TIME: mission.startTime,
-    STOP_TIME:  mission.stopTime,
-    STEP_SIZE:  "'1d'",
+    STOP_TIME: mission.stopTime,
+    STEP_SIZE: "'1d'",
     QUANTITIES: "'1,9,20'",
   };
 
@@ -221,7 +219,7 @@ export async function fetchMissionSeries(
 ): Promise<Record<string, MissionDayObservation[]>> {
   const byTarget: Record<string, MissionDayObservation[]> = {};
   const batchSize = 3;
-  const pauseMs   = 500;
+  const pauseMs = 500;
 
   for (let i = 0; i < mission.targets.length; i += batchSize) {
     const batch = mission.targets.slice(i, i + batchSize);

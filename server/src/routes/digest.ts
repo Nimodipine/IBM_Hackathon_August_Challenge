@@ -4,8 +4,6 @@ import { fetchAllEvents } from '../adapters';
 
 const router = Router();
 
-const SIX_MONTHS_MS = 184 * 24 * 60 * 60 * 1000; // 184 days — max possible 6-month span
-
 // FIX: 6000 chars was truncating mid-list after only ~40-60 events out of
 // several hundred, silently dropping most asteroids (and any later weeks
 // entirely) from what the AI actually sees. Raised the cap and, more
@@ -77,8 +75,8 @@ router.get('/', async (req: Request, res: Response) => {
     res.status(400).json({ error: `Invalid end date: "${end}". Expected YYYY-MM-DD.` });
     return;
   }
-  if (endMs - startMs > SIX_MONTHS_MS) {
-    res.status(400).json({ error: 'Date range must not exceed 6 months.' });
+  if (endMs <= startMs) {
+    res.status(400).json({ error: 'End date must be after start date.' });
     return;
   }
 

@@ -14,7 +14,7 @@ export const AURORA_RELEVANT_DAYS = 20;
 
 export type Destination = 'Mars' | 'Jupiter' | 'Moon';
 
-// Journey duration estimates (in days)
+// Journey duration estimates (in days) — now matching real mission data
 export const DESTINATION_INFO: Record<Destination, {
   label: string;
   journeyDays: number;
@@ -25,25 +25,25 @@ export const DESTINATION_INFO: Record<Destination, {
 }> = {
   Moon: {
     label: 'The Moon',
-    journeyDays: 3,
+    journeyDays: 25,
     distanceKm: '~384,400 km',
-    description: 'Earth\'s natural satellite — the only extraterrestrial body ever visited by humans. A short 3-day journey from Earth.',
+    description: 'Earth\'s natural satellite — the only extraterrestrial body ever visited by humans. Real Artemis I mission data: 25 days, including lunar flybys and orbit.',
     highlights: ['Low gravity (1/6 of Earth)', 'Extreme temperature swings', 'Stunning earthrise views', 'Historic Apollo landing sites'],
     color: '#c7cbd1',
   },
   Mars: {
     label: 'Mars',
-    journeyDays: 210,
+    journeyDays: 203,
     distanceKm: '~225 million km (avg)',
-    description: 'The Red Planet — humanity\'s next frontier. A 7-month journey through deep space awaits. Currently the most realistic near-future destination.',
+    description: 'The Red Planet — humanity\'s next frontier. Real Mars 2020 mission data: a 203-day cruise from Earth to Mars.',
     highlights: ['Olympus Mons, tallest volcano', 'Valles Marineris canyon system', '38% of Earth\'s gravity', 'Two tiny moons: Phobos & Deimos'],
     color: '#e08a5c',
   },
   Jupiter: {
     label: 'Jupiter',
-    journeyDays: 600,
+    journeyDays: 1795,
     distanceKm: '~628 million km (avg)',
-    description: 'The Solar System\'s giant. A ~20-month odyssey to the king of planets — likely targeting its moons Europa or Ganymede.',
+    description: 'The Solar System\'s giant. Real Juno mission data: a 1,795-day (~5-year) cruise to Jupiter orbit insertion.',
     highlights: ['Great Red Spot storm', 'Europa\'s subsurface ocean', '95 known moons', 'Radiation belts 20,000× Earth'],
     color: '#e8d8b0',
   },
@@ -79,6 +79,13 @@ const DESTINATION_ORBIT: Record<Destination, number> = {
   Jupiter: ORBITS.Jupiter.px,
 };
 
+const REAL_MISSION_DAYS: Record<Destination, number> = {
+  Moon: 25,      // Artemis I full round trip (launch to splashdown)
+  Mars: 203,     // Mars 2020 cruise
+  Jupiter: 1795, // Juno cruise
+};
+
+
 function daysBetween(a: string, b: string): number {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
 }
@@ -107,8 +114,9 @@ interface MapViewProps {
 
 export default function MapView({ destination }: MapViewProps) {
   const { filteredEvents, dateRange, setSelectedEvent } = useSpaceStore();
+  const destInfo = DESTINATION_INFO[destination];
 
-  const totalDays = Math.max(1, daysBetween(dateRange.start, dateRange.end));
+  const totalDays = REAL_MISSION_DAYS[destination];
   const [day, setDay] = useState(1);
   const selectedDate = useMemo(() => addDays(dateRange.start, day - 1), [dateRange.start, day]);
 
@@ -162,8 +170,6 @@ export default function MapView({ destination }: MapViewProps) {
   }
   const trailPath = trailPoints.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
-  const destInfo = DESTINATION_INFO[destination];
-
   return (
     <div style={styles.wrapper}>
       <div style={styles.sliderRow}>
@@ -182,23 +188,36 @@ export default function MapView({ destination }: MapViewProps) {
         />
       </div>
 
-      <DayLog journeyDay={day} destination={destination} />
+      {/* ── Unified destination + mission card ──────────────────── */}
+      <div style={{ ...styles.journeyCard, borderColor: `${destInfo.color}33` }}>
+        {/* Top row: destination facts */}
+        <div style={styles.journeyTop}>
+          <div style={styles.journeyLeft}>
+            <div style={styles.journeyTitleRow}>
+              <span style={{ ...styles.destBadge, borderColor: destInfo.color, color: destInfo.color }}>
+                {destInfo.label}
+              </span>
+              <span style={styles.journeyStat}>
+                Est. journey: <strong style={{ color: destInfo.color }}>{destInfo.journeyDays} days</strong>
+              </span>
+              <span style={styles.journeyStat}>
+                Distance: <strong style={{ color: '#e6edf3' }}>{destInfo.distanceKm}</strong>
+              </span>
+            </div>
+            <p style={styles.journeyDesc}>{destInfo.description}</p>
+            <div style={styles.highlightRow}>
+              {destInfo.highlights.map((h) => (
+                <span key={h} style={styles.highlightChip}>{h}</span>
+              ))}
+            </div>
+          </div>
+        </div>
 
-      {/* Journey info card */}
-      <div style={styles.infoCard}>
-        <div style={styles.infoHeader}>
-          <span style={{ ...styles.infoDestBadge, borderColor: destInfo.color, color: destInfo.color }}>
-            {destInfo.label}
-          </span>
-          <span style={styles.infoStat}>Est. journey: <strong style={{ color: destInfo.color }}>{destInfo.journeyDays} days</strong></span>
-          <span style={styles.infoStat}>Distance: <strong style={{ color: '#e6edf3' }}>{destInfo.distanceKm}</strong></span>
-        </div>
-        <p style={styles.infoDesc}>{destInfo.description}</p>
-        <div style={styles.highlightRow}>
-          {destInfo.highlights.map((h) => (
-            <span key={h} style={styles.highlightChip}>{h}</span>
-          ))}
-        </div>
+        {/* Divider */}
+        <div style={{ ...styles.divider, borderColor: `${destInfo.color}22` }} />
+
+        {/* Bottom: NASA/JPL Horizons real-mission observations */}
+        <DayLog journeyDay={day} destination={destination} />
       </div>
 
       <div style={styles.body}>
@@ -361,29 +380,32 @@ const styles: Record<string, React.CSSProperties> = {
   sliderLabel: { fontSize: 14, color: '#e6edf3', minWidth: 220, flexShrink: 0 },
   dateHint: { color: '#8b949e', fontSize: 12 },
   slider: { flex: 1 },
-  infoCard: {
-    background: 'rgba(13, 27, 42, 0.85)',
-    border: '1px solid rgba(110, 168, 255, 0.18)',
-    borderRadius: 12,
-    padding: '16px 20px',
+  journeyCard: {
+    background: 'rgba(13, 27, 42, 0.88)',
+    border: '1px solid',
+    borderRadius: 14,
+    padding: '18px 22px',
     display: 'flex',
     flexDirection: 'column',
-    gap: 10,
-    backdropFilter: 'blur(6px)',
+    gap: 14,
+    backdropFilter: 'blur(8px)',
   },
-  infoHeader: { display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' },
-  infoDestBadge: {
-    fontSize: 13,
+  journeyTop: { display: 'flex', flexDirection: 'column', gap: 10 },
+  journeyLeft: { display: 'flex', flexDirection: 'column', gap: 8 },
+  journeyTitleRow: { display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' },
+  destBadge: {
+    fontSize: 12,
     fontWeight: 700,
-    padding: '4px 14px',
+    padding: '3px 13px',
     borderRadius: 999,
     border: '1px solid',
-    letterSpacing: '0.06em',
+    letterSpacing: '0.07em',
     textTransform: 'uppercase',
+    flexShrink: 0,
   },
-  infoStat: { fontSize: 13, color: '#8b949e' },
-  infoDesc: { fontSize: 13, color: '#a9b8ae', lineHeight: 1.6, margin: 0 },
-  highlightRow: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+  journeyStat: { fontSize: 13, color: '#8b949e' },
+  journeyDesc: { margin: 0, fontSize: 13, color: '#a9b8ae', lineHeight: 1.6 },
+  highlightRow: { display: 'flex', gap: 7, flexWrap: 'wrap' },
   highlightChip: {
     fontSize: 11.5,
     color: '#8b949e',
@@ -391,6 +413,10 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(255,255,255,0.1)',
     borderRadius: 6,
     padding: '3px 10px',
+  },
+  divider: {
+    borderTop: '1px solid',
+    margin: '0 -4px',
   },
   body: { display: 'flex', gap: 16, flexWrap: 'wrap' },
   svg: { width: '100%', maxWidth: 480, aspectRatio: '1 / 1', flex: '2 1 380px', background: '#0d1117', borderRadius: 12 },

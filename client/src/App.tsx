@@ -9,19 +9,8 @@ import TravelRecommendation from './components/TravelRecommendation';
 import { fetchDigest } from './api/digestClient';
 import SpaceBackground from './components/SpaceBackground';
 
-function getRealToday(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function addMonthsStr(base: string, months: number): string {
-  const d = new Date(base);
-  d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
-}
-
 function isValidRange(start: string, end: string): boolean {
-  const diff = Date.parse(end) - Date.parse(start);
-  return diff > 0 && diff <= 184 * 24 * 60 * 60 * 1000;
+  return Date.parse(end) > Date.parse(start);
 }
 
 type ActiveTab = 'journey' | 'weather' | 'recommendation';
@@ -56,21 +45,13 @@ function App() {
 
   function applyRange(start: string, end: string) {
     if (!isValidRange(start, end)) {
-      setRangeError('Date range must be between 1 day and 6 months (max 184 days).');
+      setRangeError('End date must be after start date.');
       return;
     }
     setRangeError(null);
     setCustomStart(start);
     setCustomEnd(end);
     setDateRange({ start, end });
-  }
-
-  function handleQuickRange(months: 3 | 6) {
-    const today = getRealToday();
-    const end = addMonthsStr(today, months);
-    setCustomStart(today);
-    setCustomEnd(end);
-    applyRange(today, end);
   }
 
   function handleCustomApply() {
@@ -118,25 +99,11 @@ function App() {
       {/* ── Tab 1: Your Journey ─────────────────────────────── */}
       {activeTab === 'journey' && (
         <>
-          {/* Date Range Picker */}
+          {/* Date Range Picker — quick-preset buttons removed;         */}
+          {/* destination selection now lives only in the section below */}
           <section className="date-picker-section">
             <div className="date-picker-card card">
-              <p className="date-picker-label">Select a time window (up to 6 months)</p>
-
-              <div className="date-picker-quick">
-                <button
-                  className={dateRange.end === addMonthsStr(getRealToday(), 3) ? 'active' : ''}
-                  onClick={() => handleQuickRange(3)}
-                >
-                  Next 3 Months
-                </button>
-                <button
-                  className={dateRange.end === addMonthsStr(getRealToday(), 6) ? 'active' : ''}
-                  onClick={() => handleQuickRange(6)}
-                >
-                  Next 6 Months
-                </button>
-              </div>
+              <p className="date-picker-label">Select a time window for space events</p>
 
               <div className="date-picker-inputs">
                 <label>
@@ -169,7 +136,10 @@ function App() {
             </div>
           </section>
 
-          {/* Destination Selector */}
+          {/* Destination Selector — icons are now solid color swatches */}
+          {/* matching each planet's real MapView render color, instead */}
+          {/* of emoji (🪐 is "ringed planet" / reads as Saturn, was */}
+          {/* incorrectly used for Jupiter too). */}
           <section style={destSectionStyle}>
             <p style={destLabelStyle}>Choose Your Destination</p>
             <div style={destRowStyle}>
@@ -187,9 +157,16 @@ function App() {
                       color: isActive ? info.color : '#8b949e',
                     }}
                   >
-                    <span style={{ fontSize: 20 }}>
-                      {d === 'Moon' ? '🌙' : d === 'Mars' ? '🔴' : '🪐'}
-                    </span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 18,
+                        height: 18,
+                        borderRadius: '50%',
+                        background: info.color,
+                        boxShadow: `0 0 8px ${info.color}66`,
+                      }}
+                    />
                     <span style={{ fontWeight: 700, fontSize: 14 }}>{info.label}</span>
                     <span style={{ fontSize: 12, opacity: 0.7 }}>{info.journeyDays} days</span>
                   </button>

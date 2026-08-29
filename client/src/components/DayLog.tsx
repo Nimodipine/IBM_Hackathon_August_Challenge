@@ -135,16 +135,17 @@ export default function DayLog({ journeyDay, destination }: DayLogProps) {
     const missionName = missionInfo?.name ?? desc.missionName;
 
     return (
-        <div style={styles.card}>
-            <p style={styles.header}>Day {journeyDay} of your trip</p>
+        <div style={styles.wrapper}>
+            <p style={styles.header}>
+                Day {Math.min(journeyDay, cruiseDays)} of {cruiseDays} real mission days
+                {data && <span style={styles.datePill}>{data.date}</span>}
+            </p>
             <p style={styles.subtitle}>
-                Real observations as seen from <strong style={{ color: '#8fd6ac' }}>{missionName}</strong>{' '}
-                on its own Day {Math.min(journeyDay, cruiseDays)} of {cruiseDays}
-                {data && <> (real date: {data.date})</>}.{' '}
+                As seen from <strong style={{ color: '#8fd6ac' }}>{missionName}</strong>.{' '}
                 {desc.detail}
             </p>
 
-            {loading && <p style={styles.muted}>Loading…</p>}
+            {loading && <p style={styles.muted}>Loading observations…</p>}
             {error && <p style={styles.error}>{error}</p>}
 
             {data && !loading && (
@@ -177,18 +178,22 @@ export default function DayLog({ journeyDay, destination }: DayLogProps) {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-    card: {
-        background: 'rgba(38, 46, 42, 0.72)',
-        border: '1px solid rgba(150, 190, 165, 0.25)',
-        borderRadius: 12,
-        padding: '18px 22px',
+    wrapper: {
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
-        backdropFilter: 'blur(6px)',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
     },
-    header: { margin: 0, fontSize: 16, fontWeight: 700, color: '#e8f0ea' },
+    header: { margin: 0, fontSize: 14, fontWeight: 700, color: '#e8f0ea', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+    datePill: {
+        fontSize: 11,
+        color: '#828f88',
+        background: 'rgba(150, 190, 165, 0.1)',
+        border: '1px solid rgba(150, 190, 165, 0.18)',
+        borderRadius: 999,
+        padding: '2px 9px',
+        fontStyle: 'italic',
+        fontWeight: 400,
+    },
     subtitle: { margin: 0, fontSize: 12.5, color: '#a9b8ae', lineHeight: 1.6 },
     grid: {
         display: 'grid',
