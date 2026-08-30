@@ -85,10 +85,10 @@ function computeAdvisory(events: SpaceEvent[]): WeatherAdvisory {
     overallRisk === 'extreme'
       ? 'CRITICAL: Multiple high-severity solar events detected. Immediate protective measures required for all spacecraft and crew.'
       : overallRisk === 'high'
-      ? 'WARNING: Elevated solar activity with significant flare and/or CME events. Active protective protocols recommended.'
-      : overallRisk === 'moderate'
-      ? 'CAUTION: Moderate space weather activity. Routine precautions advised and EVA operations should be limited.'
-      : 'NOMINAL: Space weather conditions are within safe parameters. Standard operations may continue.';
+        ? 'WARNING: Elevated solar activity with significant flare and/or CME events. Active protective protocols recommended.'
+        : overallRisk === 'moderate'
+          ? 'CAUTION: Moderate space weather activity. Routine precautions advised and EVA operations should be limited.'
+          : 'NOMINAL: Space weather conditions are within safe parameters. Standard operations may continue.';
 
   return {
     overallRisk,
@@ -362,11 +362,6 @@ export default function SpaceWeatherWarning() {
                   </div>
                   <p style={styles.eventTitle}>{ev.title}</p>
                   <p style={styles.eventDesc}>{ev.description}</p>
-                  {ev.sourceUrl && (
-                    <a href={ev.sourceUrl} target="_blank" rel="noopener noreferrer" style={styles.eventLink}>
-                      View source ↗
-                    </a>
-                  )}
                 </div>
               );
             })}

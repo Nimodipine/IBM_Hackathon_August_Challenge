@@ -123,14 +123,9 @@ function CardContent({ event, onClose }: CardContentProps) {
         </p>
       )}
 
-      {event.sourceUrl && (
-        <a
-          className="detail-source"
-          href={event.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View source →
+      {event.sourceUrl && !['solar_flare', 'cme', 'aurora'].includes(event.category) && (
+        <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#3b82d4', fontSize: '14px', textDecoration: 'none' }}>
+          View Source →
         </a>
       )}
     </>
